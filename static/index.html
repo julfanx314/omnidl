@@ -281,7 +281,7 @@ async function fetchInfo(){const url=$("#sUrl").value.trim();if(!url)return toas
  try{cur=await api("/api/info",{method:"POST",body:JSON.stringify({url})});if(cur.qualities&&cur.qualities.length&&!cur.qualities.some(q=>String(q.height)==String(opt.quality)))opt.quality=String(cur.qualities.find(q=>q.height<=1080)?.height||cur.qualities[0].height);renderInfo(cur)}
  catch(e){box.innerHTML=`<p class="st error">❌ ${esc(e.message)}</p>`}finally{b.disabled=false;b.textContent=t("fetch")}}
 function renderInfo(i){const box=$("#sInfo");
- if(i.type=="video"){box.innerHTML=`${prevHTML(i)}<div class="prev"><img src="${esc(i.thumbnail)}" referrerpolicy="no-referrer"><div><h3>${esc(i.title)}</h3><div class="mut">${esc(i.uploader||"")} · ${fmtDur(i.duration)} · <span class="chip">${i.platform}</span></div></div></div><div id="sOpts">${optsHTML("s",i.qualities)}</div><button class="btn" style="width:100%;margin-top:14px" id="sGo">⬇️ ${t("dl")}</button>`;
+ if(i.type=="video"){box.innerHTML=`${prevHTML(i)}<div class="prev">${i.preview?"":`<img src="${esc(i.thumbnail)}" referrerpolicy="no-referrer">`}<div><h3>${esc(i.title)}</h3><div class="mut">${esc(i.uploader||"")} · ${fmtDur(i.duration)} · <span class="chip">${i.platform}</span></div></div></div><div id="sOpts">${optsHTML("s",i.qualities)}</div><button class="btn" style="width:100%;margin-top:14px" id="sGo">⬇️ ${t("dl")}</button>`;
   bindOpts(box,()=>renderInfo(i));bindPrev(i);$("#sGo").onclick=()=>startDl([{url:i.url,title:i.title}],true)}
  else{const items=i.items||[];box.innerHTML=`<h3>${esc(i.title||"")} <span class="mut">${items.length} items</span></h3><p class="mut">Ye playlist / multi-post hai — Creator Hub jaisa select karo:</p>`;go("creator");$("#cUrl").value=$("#sUrl").value;showCreator({creator:i.title,items,platform:i.platform})}}
 async function startDl(list,single){
@@ -392,7 +392,7 @@ function hms(x){x=Math.max(0,Math.floor(x));const h=Math.floor(x/3600),m=Math.fl
 function pvLabel(){$("#pvT")&&($("#pvT").textContent=opt.trim_start||opt.trim_end?`✂️ Sirf ${opt.trim_start||"0:00"} se ${opt.trim_end||"end"} tak download hoga`:"Video chalao, jahan se chahiye wahan Start dabao, jahan tak chahiye wahan End.")}
 function loadYT(cb){if(window.YT&&YT.Player)return cb();window.onYouTubeIframeAPIReady=cb;if(!document.getElementById("ytApi")){const sc=document.createElement("script");sc.id="ytApi";sc.src="https://www.youtube.com/iframe_api";document.head.appendChild(sc)}}
 function bindPrev(i){const p=i.preview;if(!p)return;
- if(p.kind=="youtube"){const t0=ytP&&pvKey==p.id&&ytP.getCurrentTime?ytP.getCurrentTime():0;pvKey=p.id;loadYT(()=>{ytP=new YT.Player("ytPv",{videoId:p.id,playerVars:{playsinline:1,rel:0,start:Math.floor(t0)}})})}else{ytP=null}
+ if(p.kind=="youtube"){const t0=ytP&&pvKey==p.id&&ytP.getCurrentTime?ytP.getCurrentTime():0;pvKey=p.id;loadYT(()=>{ytP=new YT.Player("ytPv",{videoId:p.id,playerVars:{playsinline:1,rel:0,start:Math.floor(t0)}})})}else{ytP=null;const v=$("#pvV");if(pvKey==p.src&&window._pvT){v.addEventListener("loadedmetadata",()=>{v.currentTime=_pvT},{once:true})}else{window._pvT=0}pvKey=p.src;v.addEventListener("timeupdate",()=>{window._pvT=v.currentTime})}
  const fill=(k)=>{opt[k]=hms(pvTime());const el=document.querySelector(`[data-tr="${k}"]`);if(el)el.value=opt[k];pvLabel();toast((k=="trim_start"?"Start: ":"End: ")+opt[k])};
  $("#pvS").onclick=()=>fill("trim_start");$("#pvE").onclick=()=>fill("trim_end");
  $("#pvC").onclick=()=>{opt.trim_start="";opt.trim_end="";$$("[data-tr]").forEach(e=>e.value="");pvLabel()};pvLabel()}
