@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<title>OmniDL – Social Media Downloader</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<style>
+:root{--bg:#0f1115;--card:#181b22;--card2:#20242d;--txt:#eef0f4;--mut:#9aa3b2;--acc:#7c5cff;--acc2:#00d1b2;--err:#ff5c7a;--ok:#2ecc71;--bd:#2a2f3a}
+body.light{--bg:#f5f6fa;--card:#fff;--card2:#eef0f5;--txt:#14161c;--mut:#5d6575;--bd:#dde1e8}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt);padding-bottom:80px}
+header{display:flex;align-items:center;gap:10px;padding:14px 16px;position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--bd)}
+header h1{font-size:19px;margin:0;flex:1}header h1 b{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;color:transparent}
+.ib{background:var(--card2);border:1px solid var(--bd);color:var(--txt);border-radius:10px;padding:7px 10px;cursor:pointer;font-size:14px}
+nav{display:flex;gap:6px;overflow-x:auto;padding:10px 12px;scrollbar-width:none}
+nav button{flex:none;background:var(--card);border:1px solid var(--bd);color:var(--mut);padding:9px 14px;border-radius:999px;font-weight:600;cursor:pointer}
+nav button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+main{max-width:980px;margin:0 auto;padding:4px 12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:16px;margin:10px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input,select,textarea{background:var(--card2);color:var(--txt);border:1px solid var(--bd);border-radius:12px;padding:12px;font-size:15px;width:100%}
+textarea{min-height:140px;font-family:inherit}
+.btn{background:var(--acc);color:#fff;border:0;border-radius:12px;padding:12px 18px;font-weight:700;font-size:15px;cursor:pointer}
+.btn.sec{background:var(--card2);color:var(--txt);border:1px solid var(--bd)}.btn.g{background:var(--acc2);color:#002}
+.btn:disabled{opacity:.5}
+.grow{flex:1;min-width:180px}
+.seg{display:flex;background:var(--card2);border-radius:12px;padding:4px;gap:4px;flex-wrap:wrap}
+.seg button{flex:1;background:none;border:0;color:var(--mut);padding:9px 10px;border-radius:9px;font-weight:600;cursor:pointer;min-width:70px}
+.seg button.on{background:var(--acc);color:#fff}
+.lbl{font-size:12px;color:var(--mut);margin:12px 0 6px;text-transform:uppercase;letter-spacing:.05em;font-weight:700}
+.prev{display:flex;gap:14px;align-items:flex-start}.prev img{width:180px;max-width:42%;border-radius:12px;aspect-ratio:16/9;object-fit:cover;background:#000}
+.prev h3{margin:0 0 6px;font-size:16px}.mut{color:var(--mut);font-size:13px}
+.chip{display:inline-block;background:var(--card2);border:1px solid var(--bd);border-radius:999px;padding:3px 10px;font-size:12px;margin:2px}
+.qbtn{background:var(--card2);border:1px solid var(--bd);color:var(--txt);border-radius:12px;padding:10px 12px;cursor:pointer;text-align:left;min-width:96px}
+.qbtn.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}.qbtn small{display:block;color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tile{position:relative;background:var(--card2);border-radius:12px;overflow:hidden;cursor:pointer;border:2px solid transparent}
+.tile.sel{border-color:var(--acc)}.tile img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;background:#000}
+.tile .t{font-size:12px;padding:6px 8px;height:40px;overflow:hidden}.tile .ck{position:absolute;top:6px;left:6px;width:24px;height:24px;border-radius:50%;background:#0008;border:2px solid #fff;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px}
+.tile.sel .ck{background:var(--acc)}.tile .badge{position:absolute;top:6px;right:6px;background:#000a;color:#fff;font-size:11px;padding:2px 6px;border-radius:6px}
+.job{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--bd)}.job:last-child{border:0}
+.bar{height:6px;background:var(--card2);border-radius:9px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .4s}
+.st{font-size:12px;font-weight:700}.st.done{color:var(--ok)}.st.error{color:var(--err)}
+.sm{padding:6px 10px;font-size:13px;border-radius:9px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--card2);border:1px solid var(--bd);padding:12px 18px;border-radius:12px;z-index:9;max-width:92%;display:none}
+.note{font-size:12px;color:var(--mut);text-align:center;margin:18px 0}
+.hide{display:none!important}
+.tog{display:flex;align-items:center;gap:8px;background:var(--card2);border:1px solid var(--bd);border-radius:10px;padding:8px 12px;font-size:14px;cursor:pointer}
+.tog input{width:auto}
+.fab{position:fixed;right:16px;bottom:16px;background:var(--acc);color:#fff;border-radius:999px;padding:12px 18px;font-weight:700;box-shadow:0 6px 20px #0006;cursor:pointer;z-index:6}
+@media(max-width:560px){.prev{flex-direction:column}.prev img{width:100%;max-width:100%}}
+</style>
+</head>
+<body>
+<header>
+  <h1>⬇️ <b>OmniDL</b></h1>
+  <button class="ib" id="langBtn">EN</button>
+  <button class="ib" id="themeBtn">🌙</button>
+</header>
+<nav id="tabs">
+  <button data-t="single" class="on" data-i="tSingle">Single</button>
+  <button data-t="batch" data-i="tBatch">Batch</button>
+  <button data-t="creator" data-i="tCreator">Creator Hub</button>
+  <button data-t="queue" data-i="tQueue">Queue</button>
+  <button data-t="history" data-i="tHistory">History</button>
+  <button data-t="settings" data-i="tSettings">Settings</button>
+</nav>
+<main>
+
+<!-- SINGLE -->
+<section id="single">
+  <div class="card">
+    <div class="row">
+      <input id="sUrl" class="grow" placeholder="YouTube / Instagram / Facebook / TikTok / X link paste karo">
+      <button class="btn sec" id="sPaste">📋</button>
+      <button class="btn" id="sFetch" data-i="fetch">Fetch</button>
+    </div>
+    <div class="row mut" style="margin-top:8px"><span class="chip">YouTube</span><span class="chip">Instagram</span><span class="chip">Facebook</span><span class="chip">TikTok</span><span class="chip">X</span><span class="chip">Pinterest</span><span class="chip">Vimeo</span><span class="chip">+1000</span></div>
+  </div>
+  <div class="card hide" id="sInfo"></div>
+</section>
+
+<!-- BATCH -->
+<section id="batch" class="hide">
+  <div class="card">
+    <div class="lbl" data-i="batchLbl">Links (har line me ek)</div>
+    <textarea id="bUrls" placeholder="https://youtu.be/...&#10;https://www.instagram.com/reel/...&#10;https://www.facebook.com/..."></textarea>
+    <div class="row" style="margin-top:8px">
+      <label class="btn sec">📄 .txt <input type="file" id="bFile" accept=".txt" class="hide"></label>
+      <button class="btn sec" id="bPaste">📋 Paste</button>
+      <span class="mut" id="bCount">0 links</span>
+    </div>
+    <div id="bOpts"></div>
+    <button class="btn" style="width:100%;margin-top:14px" id="bGo" data-i="dlAll">Sab Download Karo</button>
+  </div>
+</section>
+
+<!-- CREATOR HUB -->
+<section id="creator" class="hide">
+  <div class="card">
+    <div class="row">
+      <input id="cUrl" class="grow" placeholder="Channel / profile link (youtube.com/@name, instagram.com/name ...)">
+      <button class="btn" id="cLoad" data-i="open">Open</button>
+    </div>
+    <div class="lbl">Tab</div>
+    <div class="seg" id="cTab">
+      <button data-v="videos" class="on">Videos</button><button data-v="shorts">Shorts/Reels</button>
+      <button data-v="photos">Photos</button><button data-v="stories">Stories</button>
+      <button data-v="highlights">Highlights</button><button data-v="streams">Live</button><button data-v="playlists">Playlists</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label class="tog"><input type="checkbox" id="cNew"> <span data-i="onlyNew">Sirf naye posts</span></label>
+      <select id="cLimit" style="width:auto"><option>50</option><option selected>200</option><option>500</option><option>1000</option></select>
+    </div>
+  </div>
+  <div class="card hide" id="cRes">
+    <div class="row" style="justify-content:space-between">
+      <div><b id="cName"></b> <span class="mut" id="cCount"></span></div>
+      <div class="row">
+        <input id="cFilter" placeholder="🔎 filter" style="width:150px;padding:8px">
+        <select id="cSort" style="width:auto;padding:8px"><option value="">Default</option><option value="views">Views ↓</option><option value="date">Newest</option><option value="dur">Longest</option></select>
+        <button class="btn sec sm" id="cAll" data-i="selAll">Select All</button>
+        <button class="btn sec sm" id="cNone" data-i="selNone">Clear</button>
+      </div>
+    </div>
+    <div class="grid" id="cGrid" style="margin-top:12px"></div>
+    <div id="cOpts"></div>
+    <button class="btn" style="width:100%;margin-top:14px" id="cGo">Download (0)</button>
+  </div>
+</section>
+
+<!-- QUEUE -->
+<section id="queue" class="hide">
+  <div class="card">
+    <div class="row" style="justify-content:space-between"><b data-i="tQueue">Queue</b>
+      <div class="row"><button class="btn sec sm" id="qZip">⬇️ ZIP (done)</button><button class="btn sec sm" id="qClear" data-i="clearDone">Clear done</button></div></div>
+    <div id="qList"><p class="mut" data-i="empty">Abhi kuch nahi.</p></div>
+  </div>
+</section>
+
+<!-- HISTORY -->
+<section id="history" class="hide">
+  <div class="card">
+    <div class="row" style="justify-content:space-between"><b>History</b><button class="btn sec sm" id="hClear" data-i="clearHist">Clear</button></div>
+    <div id="hList"></div>
+  </div>
+</section>
+
+<!-- SETTINGS -->
+<section id="settings" class="hide">
+  <div class="card">
+    <div class="lbl" data-i="conc">Ek saath downloads</div>
+    <select id="stConc"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+    <div class="lbl" data-i="speed">Speed limit (khali = unlimited, jaise 2M)</div>
+    <input id="stRate" placeholder="e.g. 2M">
+    <div class="lbl" data-i="retries">Auto retry</div>
+    <input id="stRetry" type="number" min="0" max="50">
+    <div class="lbl" data-i="nameT">File naam template</div>
+    <select id="stName">
+      <option value="%(title).80s [%(id)s].%(ext)s">Title [id]</option>
+      <option value="%(uploader).40s - %(title).80s.%(ext)s">Creator - Title</option>
+      <option value="%(upload_date)s - %(title).80s.%(ext)s">Date - Title</option>
+      <option value="%(title).100s.%(ext)s">Sirf Title</option>
+    </select>
+    <div class="row" style="margin-top:12px">
+      <label class="tog"><input type="checkbox" id="stDup"> <span data-i="dup">Duplicate skip karo</span></label>
+      <label class="tog"><input type="checkbox" id="stClip"> <span data-i="clip">Clipboard se link auto-detect</span></label>
+    </div>
+    <button class="btn" style="margin-top:14px" id="stSave" data-i="save">Save</button>
+  </div>
+  <div class="card">
+    <b data-i="ckT">Apna login (private / stories ke liye)</b>
+    <p class="mut" data-i="ckD">Apne account ki cookies.txt upload karo (Chrome extension "Get cookies.txt LOCALLY" se). Sirf apne khud ke ya permission wale content ke liye.</p>
+    <div class="row"><label class="btn sec">⬆️ cookies.txt <input type="file" id="ckFile" class="hide"></label><button class="btn sec" id="ckDel">🗑️</button><span class="mut" id="ckSt"></span></div>
+  </div>
+  <div class="card">
+    <b>Engine</b> <span class="mut" id="engV"></span>
+    <p class="mut" data-i="engD">Koi site kaam na kare to engine update karo.</p>
+    <button class="btn sec" id="engUp">🔄 Update Engine</button>
+  </div>
+  <div class="card"><b data-i="instT">Phone pe app ki tarah install</b><p class="mut" data-i="instD">Chrome menu (⋮) → "Add to Home screen" / "Install app". Windows/Mac Chrome me address bar ka install icon.</p><button class="btn g hide" id="instBtn">Install OmniDL</button></div>
+</section>
+
+<p class="note" data-i="legal">Sirf apna ya permission wala content download karo. Copyright ka dhyan rakho. DRM / paid content supported nahi hai.</p>
+</main>
+<div class="fab hide" id="fab" onclick="go('queue')">⬇️ <span id="fabN">0</span></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const T={hi:{tSingle:"Single",tBatch:"Batch",tCreator:"Creator Hub",tQueue:"Queue",tHistory:"History",tSettings:"Settings",fetch:"Fetch",dlAll:"Sab Download Karo",batchLbl:"Links (har line me ek)",open:"Kholo",onlyNew:"Sirf naye posts",selAll:"Sab Select",selNone:"Clear",clearDone:"Done hatao",empty:"Abhi kuch nahi.",clearHist:"Clear",conc:"Ek saath downloads",speed:"Speed limit (khali = unlimited, jaise 2M)",retries:"Auto retry",nameT:"File naam template",dup:"Duplicate skip karo",clip:"Clipboard se link auto-detect",save:"Save",ckT:"Apna login (private / stories ke liye)",ckD:"Apne account ki cookies.txt upload karo (Chrome extension \"Get cookies.txt LOCALLY\" se). Sirf apne khud ke ya permission wale content ke liye.",engD:"Koi site kaam na kare to engine update karo.",instT:"Phone pe app ki tarah install",instD:"Chrome menu (⋮) → \"Add to Home screen\". Windows/Mac Chrome me address bar ka install icon.",legal:"Sirf apna ya permission wala content download karo. Copyright ka dhyan rakho. DRM / paid content supported nahi hai.",dl:"Download",mode:"Kya chahiye",quality:"Quality",extras:"Extras",trim:"Trim (optional)"},
+en:{tSingle:"Single",tBatch:"Batch",tCreator:"Creator Hub",tQueue:"Queue",tHistory:"History",tSettings:"Settings",fetch:"Fetch",dlAll:"Download All",batchLbl:"Links (one per line)",open:"Open",onlyNew:"Only new posts",selAll:"Select All",selNone:"Clear",clearDone:"Clear done",empty:"Nothing yet.",clearHist:"Clear",conc:"Simultaneous downloads",speed:"Speed limit (empty = unlimited, e.g. 2M)",retries:"Auto retry",nameT:"File name template",dup:"Skip duplicates",clip:"Auto-detect link from clipboard",save:"Save",ckT:"Your login (for private / stories)",ckD:"Upload your own account's cookies.txt (via the Chrome extension \"Get cookies.txt LOCALLY\"). Only for your own or permitted content.",engD:"If a site stops working, update the engine.",instT:"Install like an app",instD:"Chrome menu (⋮) → \"Add to Home screen\". On Windows/Mac use the install icon in the address bar.",legal:"Download only your own or permitted content. Respect copyright. DRM / paid content is not supported.",dl:"Download",mode:"What you need",quality:"Quality",extras:"Extras",trim:"Trim (optional)"}};
+let lang=localStorage.lang||"hi"; const t=k=>T[lang][k]||k;
+function applyLang(){$$("[data-i]").forEach(e=>e.textContent=t(e.dataset.i));$("#langBtn").textContent=lang=="hi"?"EN":"HI"}
+$("#langBtn").onclick=()=>{lang=lang=="hi"?"en":"hi";localStorage.lang=lang;applyLang();renderOpts()};
+if(localStorage.theme=="light")document.body.classList.add("light");
+$("#themeBtn").onclick=()=>{document.body.classList.toggle("light");localStorage.theme=document.body.classList.contains("light")?"light":"dark"};
+function toast(m,ms=3000){const e=$("#toast");e.textContent=m;e.style.display="block";clearTimeout(e._t);e._t=setTimeout(()=>e.style.display="none",ms)}
+async function api(p,o={}){const r=await fetch(p,{headers:o.body&&!(o.body instanceof FormData)?{"Content-Type":"application/json"}:{},...o});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.detail||r.statusText);return j}
+const fmtSize=b=>!b?"":b>1e9?(b/1e9).toFixed(2)+" GB":b>1e6?(b/1e6).toFixed(1)+" MB":(b/1e3).toFixed(0)+" KB";
+const fmtDur=s=>{if(!s)return"";s=Math.round(s);const h=s/3600|0,m=(s%3600)/60|0,x=s%60;return(h?h+":"+String(m).padStart(2,"0"):m)+":"+String(x).padStart(2,"0")};
+const esc=s=>(s??"").toString().replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* tabs */
+function go(id){$$("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t==id));$$("main>section").forEach(s=>s.classList.toggle("hide",s.id!=id));if(id=="history")loadHist();if(id=="settings")loadSettings();scrollTo(0,0)}
+$$("nav button").forEach(b=>b.onclick=()=>go(b.dataset.t));
+
+/* shared options panel */
+const opt={mode:"video",quality:"1080",audio_format:"mp3",audio_bitrate:"192",container:"mp4",subtitles:false,thumbnail:false,description:false,compress:false,trim_start:"",trim_end:""};
+function optsHTML(pfx,qualities){
+ const qs=qualities&&qualities.length?qualities:[{height:"best",label:"Best"},{height:2160,label:"4K"},{height:1440,label:"1440p"},{height:1080,label:"1080p"},{height:720,label:"720p"},{height:480,label:"480p"},{height:360,label:"360p"}];
+ return `<div class="lbl">${t("mode")}</div>
+ <div class="seg" data-k="mode">${[["video","🎬 Video+Audio"],["audio","🎵 Audio"],["video_only","🔇 Video only"]].map(([v,l])=>`<button data-v="${v}" class="${opt.mode==v?"on":""}">${l}</button>`).join("")}</div>
+ <div class="${opt.mode=="audio"?"hide":""}"><div class="lbl">${t("quality")}</div><div class="row" data-q>${qs.map(q=>`<button class="qbtn ${String(opt.quality)==String(q.height)?"on":""}" data-v="${q.height}">${q.label||q.height+"p"}<small>${fmtSize(q.size)}</small></button>`).join("")}</div>
+ <div class="lbl">Format</div><div class="seg" data-k="container">${["mp4","mkv","webm"].map(v=>`<button data-v="${v}" class="${opt.container==v?"on":""}">${v.toUpperCase()}</button>`).join("")}</div></div>
+ <div class="${opt.mode=="audio"?"":"hide"}"><div class="lbl">Audio</div><div class="seg" data-k="audio_format">${["mp3","m4a","opus","wav"].map(v=>`<button data-v="${v}" class="${opt.audio_format==v?"on":""}">${v.toUpperCase()}</button>`).join("")}</div>
+ <div class="seg" style="margin-top:6px" data-k="audio_bitrate">${["320","192","128"].map(v=>`<button data-v="${v}" class="${opt.audio_bitrate==v?"on":""}">${v} kbps</button>`).join("")}</div></div>
+ <div class="lbl">${t("extras")}</div><div class="row">${[["subtitles","💬 Subtitles"],["thumbnail","🖼️ Thumbnail"],["description","📝 Description"],["compress","🗜️ Compress"]].map(([k,l])=>`<label class="tog"><input type="checkbox" data-c="${k}" ${opt[k]?"checked":""}> ${l}</label>`).join("")}</div>
+ ${pfx=="s"?`<div class="lbl">${t("trim")}</div><div class="row"><input data-tr="trim_start" placeholder="Start 0:00" value="${opt.trim_start}" style="width:130px"><input data-tr="trim_end" placeholder="End 1:30" value="${opt.trim_end}" style="width:130px"></div>`:""}`}
+function bindOpts(root,rerender){
+ root.querySelectorAll(".seg[data-k] button").forEach(b=>b.onclick=()=>{opt[b.parentElement.dataset.k]=b.dataset.v;rerender()});
+ root.querySelectorAll("[data-q] button").forEach(b=>b.onclick=()=>{opt.quality=b.dataset.v;rerender()});
+ root.querySelectorAll("[data-c]").forEach(c=>c.onchange=()=>opt[c.dataset.c]=c.checked);
+ root.querySelectorAll("[data-tr]").forEach(c=>c.oninput=()=>opt[c.dataset.tr]=c.value);}
+function renderOpts(){["b","c"].forEach(p=>{const r=$("#"+p+"Opts");r.innerHTML=optsHTML(p);bindOpts(r,renderOpts)});if(cur)renderInfo(cur)}
+
+/* paste */
+async function paste(inp){try{const v=await navigator.clipboard.readText();inp.value=inp.tagName=="TEXTAREA"&&inp.value?inp.value+"\n"+v:v;inp.dispatchEvent(new Event("input"))}catch{toast("Clipboard permission do ya long-press karke paste karo")}}
+$("#sPaste").onclick=()=>paste($("#sUrl"));$("#bPaste").onclick=()=>paste($("#bUrls"));
+
+/* SINGLE */
+let cur=null;
+$("#sFetch").onclick=fetchInfo;$("#sUrl").onkeydown=e=>e.key=="Enter"&&fetchInfo();
+async function fetchInfo(){const url=$("#sUrl").value.trim();if(!url)return toast("Link daalo");const b=$("#sFetch");b.disabled=true;b.textContent="⏳";const box=$("#sInfo");box.classList.remove("hide");box.innerHTML=`<p class="mut">Loading…</p>`;
+ try{cur=await api("/api/info",{method:"POST",body:JSON.stringify({url})});if(cur.qualities&&cur.qualities.length&&!cur.qualities.some(q=>String(q.height)==String(opt.quality)))opt.quality=String(cur.qualities.find(q=>q.height<=1080)?.height||cur.qualities[0].height);renderInfo(cur)}
+ catch(e){box.innerHTML=`<p class="st error">❌ ${esc(e.message)}</p>`}finally{b.disabled=false;b.textContent=t("fetch")}}
+function renderInfo(i){const box=$("#sInfo");
+ if(i.type=="video"){box.innerHTML=`<div class="prev"><img src="${esc(i.thumbnail)}" referrerpolicy="no-referrer"><div><h3>${esc(i.title)}</h3><div class="mut">${esc(i.uploader||"")} · ${fmtDur(i.duration)} · <span class="chip">${i.platform}</span></div></div></div><div id="sOpts">${optsHTML("s",i.qualities)}</div><button class="btn" style="width:100%;margin-top:14px" id="sGo">⬇️ ${t("dl")}</button>`;
+  bindOpts(box,()=>renderInfo(i));$("#sGo").onclick=()=>startDl([{url:i.url,title:i.title}],true)}
+ else{const items=i.items||[];box.innerHTML=`<h3>${esc(i.title||"")} <span class="mut">${items.length} items</span></h3><p class="mut">Ye playlist / multi-post hai — Creator Hub jaisa select karo:</p>`;go("creator");$("#cUrl").value=$("#sUrl").value;showCreator({creator:i.title,items,platform:i.platform})}}
+async function startDl(list,single){
+ try{const body={...opt};let r;
+  if(single){r=await api("/api/download",{method:"POST",body:JSON.stringify({...body,url:list[0].url,title:list[0].title})});r={jobs:[r]}}
+  else r=await api("/api/creator/download",{method:"POST",body:JSON.stringify({...body,items:list,creator:cName})});
+  toast(`✅ ${r.jobs.length} download queue me. Ready hote hi file save hogi.`);r.jobs.forEach(j=>autoSave.add(j.id));go("queue");poll()}catch(e){toast("❌ "+e.message,5000)}}
+
+/* BATCH */
+const bLinks=()=>[...new Set($("#bUrls").value.split(/\s+/).filter(u=>/^https?:\/\//.test(u)))];
+$("#bUrls").oninput=()=>$("#bCount").textContent=bLinks().length+" links";
+$("#bFile").onchange=async e=>{$("#bUrls").value+=(await e.target.files[0].text())+"\n";$("#bUrls").oninput()};
+$("#bGo").onclick=async()=>{const urls=bLinks();if(!urls.length)return toast("Links daalo");
+ try{const r=await api("/api/batch",{method:"POST",body:JSON.stringify({...opt,urls})});r.jobs.forEach(j=>autoSave.add(j.id));toast(`✅ ${r.count} downloads shuru`);go("queue");poll()}catch(e){toast("❌ "+e.message)}};
+
+/* CREATOR HUB */
+let cItems=[],cSel=new Set(),cName="",cTab="videos";
+$$("#cTab button").forEach(b=>b.onclick=()=>{$$("#cTab button").forEach(x=>x.classList.toggle("on",x==b));cTab=b.dataset.v;if($("#cUrl").value)loadCreator()});
+$("#cLoad").onclick=loadCreator;$("#cUrl").onkeydown=e=>e.key=="Enter"&&loadCreator();
+async function loadCreator(){const url=$("#cUrl").value.trim();if(!url)return toast("Profile link daalo");$("#cRes").classList.remove("hide");$("#cGrid").innerHTML=`<p class="mut">⏳ Profile khul rahi hai…</p>`;
+ try{showCreator(await api("/api/creator",{method:"POST",body:JSON.stringify({url,tab:cTab,limit:+$("#cLimit").value,only_new:$("#cNew").checked})}))}catch(e){$("#cGrid").innerHTML=`<p class="st error">❌ ${esc(e.message)}</p>`}}
+function showCreator(r){$("#cRes").classList.remove("hide");cItems=r.items||[];cSel=new Set();cName=r.creator||"";$("#cName").textContent=(r.platform?r.platform+" · ":"")+(r.creator||"");$("#cCount").textContent=cItems.length+" items";drawGrid()}
+function view(){let v=cItems.map((x,i)=>({...x,_i:i}));const f=$("#cFilter").value.toLowerCase();if(f)v=v.filter(x=>(x.title||"").toLowerCase().includes(f));const s=$("#cSort").value;
+ if(s=="views")v.sort((a,b)=>(b.views||0)-(a.views||0));if(s=="date")v.sort((a,b)=>String(b.date||"").localeCompare(String(a.date||"")));if(s=="dur")v.sort((a,b)=>(b.duration||0)-(a.duration||0));return v}
+function drawGrid(){const v=view();$("#cGrid").innerHTML=v.length?v.map(x=>`<div class="tile ${cSel.has(x._i)?"sel":""}" data-i="${x._i}"><img loading="lazy" referrerpolicy="no-referrer" src="${esc(x.thumbnail||"icon.svg")}" onerror="this.src='icon.svg'"><span class="ck">${cSel.has(x._i)?"✓":""}</span><span class="badge">${x.type=="photo"?"📷":x.type=="short"||x.type=="reel"?"⚡":"▶"} ${fmtDur(x.duration)}</span><div class="t">${esc(x.title)}${x.views?`<br><span class="mut">${(+x.views).toLocaleString()} views</span>`:""}</div></div>`).join(""):`<p class="mut">Kuch nahi mila. Private/stories ke liye Settings me cookies.txt daalo.</p>`;
+ $$("#cGrid .tile").forEach(el=>el.onclick=()=>{const i=+el.dataset.i;cSel.has(i)?cSel.delete(i):cSel.add(i);drawGrid()});$("#cGo").textContent=`⬇️ Download (${cSel.size})`}
+$("#cFilter").oninput=drawGrid;$("#cSort").onchange=drawGrid;
+$("#cAll").onclick=()=>{view().forEach(x=>cSel.add(x._i));drawGrid()};$("#cNone").onclick=()=>{cSel.clear();drawGrid()};
+$("#cGo").onclick=()=>{if(!cSel.size)return toast("Kuch select karo");startDl([...cSel].map(i=>cItems[i]),false)};
+
+/* QUEUE + auto save to device */
+const autoSave=new Set(JSON.parse(localStorage.autoSave||"[]")),saved=new Set(JSON.parse(localStorage.saved||"[]"));
+function saveFile(id){const a=document.createElement("a");a.href="/api/file/"+id;a.download="";document.body.appendChild(a);a.click();a.remove();saved.add(id);localStorage.saved=JSON.stringify([...saved])}
+let polling=null,lastJobs=[];
+async function poll(){clearTimeout(polling);try{const js=await api("/api/jobs");lastJobs=js;drawQueue(js);
+ js.forEach(j=>{if(j.status=="done"&&autoSave.has(j.id)&&!saved.has(j.id)){saveFile(j.id);toast("📥 Saved: "+j.title)}});localStorage.autoSave=JSON.stringify([...autoSave]);
+ const active=js.filter(j=>!["done","error","cancelled"].includes(j.status)).length;$("#fab").classList.toggle("hide",!active);$("#fabN").textContent=active;
+ if(active)polling=setTimeout(poll,1200)}catch{polling=setTimeout(poll,4000)}}
+function drawQueue(js){$("#qList").innerHTML=js.length?js.map(j=>`<div class="job"><div style="flex:1;min-width:0"><div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span class="chip">${j.platform}</span> ${esc(j.title)}</div>
+ <div class="mut"><span class="st ${j.status}">${j.status.toUpperCase()}</span> ${j.status=="downloading"?`${j.progress}% · ${esc(j.speed)} · ETA ${esc(j.eta)}`:""} ${j.size?fmtSize(j.size):""} ${j.error?`<span class="st error">${esc(j.error)}</span>`:""}</div>
+ <div class="bar"><i style="width:${j.status=="done"?100:j.progress}%"></i></div></div><div class="row">
+ ${j.status=="done"?`<button class="btn g sm" onclick="saveFile('${j.id}')">💾</button>`:""}
+ ${j.status=="downloading"?`<button class="btn sec sm" onclick="act('${j.id}','pause')">⏸</button>`:""}${j.status=="paused"?`<button class="btn sec sm" onclick="act('${j.id}','resume')">▶</button>`:""}
+ ${["error","cancelled"].includes(j.status)?`<button class="btn sec sm" onclick="act('${j.id}','retry')">🔁</button>`:""}
+ ${["queued","downloading","paused","processing"].includes(j.status)?`<button class="btn sec sm" onclick="act('${j.id}','cancel')">✖</button>`:`<button class="btn sec sm" onclick="act('${j.id}','remove')">🗑</button>`}</div></div>`).join(""):`<p class="mut">${t("empty")}</p>`}
+async function act(id,a){await api(`/api/jobs/${id}/${a}`,{method:"POST"}).catch(e=>toast(e.message));poll()}
+$("#qClear").onclick=async()=>{await api("/api/jobs/clear",{method:"POST"});poll()};
+$("#qZip").onclick=()=>{const ids=lastJobs.filter(j=>j.status=="done").map(j=>j.id);if(!ids.length)return toast("Koi done file nahi");location.href="/api/zip?ids="+ids.join(",")};
+
+/* HISTORY */
+async function loadHist(){const h=await api("/api/history");$("#hList").innerHTML=h.length?h.map(x=>`<div class="job"><div style="flex:1;min-width:0"><div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span class="chip">${x.platform}</span> ${esc(x.title)}</div><div class="mut">${new Date(x.at*1000).toLocaleString()} · ${fmtSize(x.size)}</div></div><button class="btn sec sm" onclick="saveFile('${x.id}')">💾</button><button class="btn sec sm" onclick="navigator.clipboard.writeText('${esc(x.url)}');toast('Link copied')">🔗</button></div>`).join(""):`<p class="mut">${t("empty")}</p>`}
+$("#hClear").onclick=async()=>{await api("/api/history",{method:"DELETE"});loadHist()};
+
+/* SETTINGS */
+async function loadSettings(){const s=await api("/api/settings");$("#stConc").value=s.concurrency;$("#stRate").value=s.rate_limit;$("#stRetry").value=s.retries;$("#stName").value=s.name_template;$("#stDup").checked=s.skip_duplicates;$("#stClip").checked=localStorage.clip=="1";$("#ckSt").textContent=s.has_cookies?"✅ cookies set":"— none";$("#engV").textContent="yt-dlp "+s.engine}
+$("#stSave").onclick=async()=>{localStorage.clip=$("#stClip").checked?"1":"0";await api("/api/settings",{method:"POST",body:JSON.stringify({concurrency:+$("#stConc").value,rate_limit:$("#stRate").value,retries:+$("#stRetry").value,name_template:$("#stName").value,skip_duplicates:$("#stDup").checked})});toast("✅ Saved")};
+$("#ckFile").onchange=async e=>{const fd=new FormData();fd.append("f",e.target.files[0]);await api("/api/cookies",{method:"POST",body:fd});toast("✅ Cookies saved");loadSettings()};
+$("#ckDel").onclick=async()=>{await api("/api/cookies",{method:"DELETE"});loadSettings()};
+$("#engUp").onclick=async()=>{toast("⏳ Updating…",8000);const r=await api("/api/update-engine",{method:"POST"});toast(r.ok?"✅ Updated. "+r.note:"❌ Update fail",6000)};
+
+/* clipboard auto-detect */
+window.addEventListener("focus",async()=>{if(localStorage.clip!="1")return;try{const v=(await navigator.clipboard.readText()).trim();if(/^https?:\/\//.test(v)&&v!=localStorage.lastClip){localStorage.lastClip=v;$("#sUrl").value=v;go("single");toast("🔗 Link mila — Fetch dabao")}}catch{}});
+
+/* share target / ?url= */
+const qp=new URLSearchParams(location.search);const shared=qp.get("url")||qp.get("text");if(shared){const m=shared.match(/https?:\/\/\S+/);if(m){$("#sUrl").value=m[0];setTimeout(fetchInfo,300)}}
+
+/* PWA install */
+let dp;addEventListener("beforeinstallprompt",e=>{e.preventDefault();dp=e;$("#instBtn").classList.remove("hide")});$("#instBtn").onclick=()=>dp&&dp.prompt();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+applyLang();renderOpts();poll();
+</script>
+</body>
+</html>
