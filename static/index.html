@@ -74,6 +74,15 @@ textarea{min-height:140px;font-family:inherit}
 .pv{margin-bottom:12px}.pv video,.pv iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#000;display:block}
 .pv .tb{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center}
 .pv .tb .btn{flex:1;min-width:120px}
+
+.tile .pb{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%);width:46px;height:46px;border-radius:50%;background:#000b;border:2px solid #fff;color:#fff;font-size:18px;display:flex;align-items:center;justify-content:center}
+.tile .tr{position:absolute;bottom:58px;left:6px;background:var(--acc);color:#fff;font-size:11px;padding:2px 6px;border-radius:6px}
+.tm{position:fixed;inset:0;background:#000d;z-index:70;display:flex;align-items:center;justify-content:center;padding:12px}
+.tm .in{background:var(--card,#1a1d24);border-radius:16px;padding:14px;width:100%;max-width:560px;max-height:94vh;overflow:auto}
+.tm video,.tm iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#000;display:block}
+.tm .tb{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.tm .tb .btn{flex:1;min-width:110px}
+.bl{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #ffffff14}
+.bl .u{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
 </style>
 </head>
 <body>
@@ -136,6 +145,7 @@ textarea{min-height:140px;font-family:inherit}
       <button class="btn sec" id="bPaste">📋 Paste</button>
       <span class="mut" id="bCount">0 links</span>
     </div>
+    <div id="bList" style="margin-top:8px"></div>
     <div id="bOpts"></div>
     <button class="btn" style="width:100%;margin-top:14px" id="bGo" data-i="dlAll">Sab Download Karo</button>
   </div>
@@ -287,15 +297,18 @@ function renderInfo(i){const box=$("#sInfo");
 async function startDl(list,single){
  try{const body={...opt};let r;
   if(single){r=await api("/api/download",{method:"POST",body:JSON.stringify({...body,url:list[0].url,title:list[0].title})});r={jobs:[r]}}
-  else r=await api("/api/creator/download",{method:"POST",body:JSON.stringify({...body,items:list,creator:cName})});
+  else r=await api("/api/creator/download",{method:"POST",body:JSON.stringify({...body,trim_start:"",trim_end:"",items:list,creator:cName})});
   toast(`✅ ${r.jobs.length} download queue me. Ready hote hi file save hogi.`);r.jobs.forEach(j=>autoSave.add(j.id));go("queue");poll()}catch(e){toast("❌ "+e.message,5000)}}
 
 /* BATCH */
 const bLinks=()=>[...new Set($("#bUrls").value.split(/\s+/).filter(u=>/^https?:\/\//.test(u)))];
-$("#bUrls").oninput=()=>$("#bCount").textContent=bLinks().length+" links";
+const bTrims={};
+function drawBList(){const l=bLinks();$("#bList").innerHTML=l.map((u,k)=>{const t=bTrims[u];return `<div class="bl"><button class="btn sec sm" data-k="${k}">▶️</button><div class="u">${esc(u)}</div>${t&&(t.trim_start||t.trim_end)?`<span class="chip">✂️ ${t.trim_start||"0:00"}–${t.trim_end||"end"}</span>`:""}</div>`}).join("");
+ $$("#bList [data-k]").forEach(b=>b.onclick=()=>{const u=l[+b.dataset.k];bTrims[u]=bTrims[u]||{};openTrim(u,u,bTrims[u],drawBList)})}
+$("#bUrls").oninput=()=>{$("#bCount").textContent=bLinks().length+" links";drawBList()};
 $("#bFile").onchange=async e=>{$("#bUrls").value+=(await e.target.files[0].text())+"\n";$("#bUrls").oninput()};
 $("#bGo").onclick=async()=>{const urls=bLinks();if(!urls.length)return toast("Links daalo");
- try{const r=await api("/api/batch",{method:"POST",body:JSON.stringify({...opt,urls})});r.jobs.forEach(j=>autoSave.add(j.id));toast(`✅ ${r.count} downloads shuru`);go("queue");poll()}catch(e){toast("❌ "+e.message)}};
+ try{const r=await api("/api/batch",{method:"POST",body:JSON.stringify({...opt,trim_start:"",trim_end:"",urls,trims:bTrims})});r.jobs.forEach(j=>autoSave.add(j.id));toast(`✅ ${r.count} downloads shuru`);go("queue");poll()}catch(e){toast("❌ "+e.message)}};
 
 /* CREATOR HUB */
 let cItems=[],cSel=new Set(),cName="",cTab="videos";
@@ -306,7 +319,8 @@ async function loadCreator(){const url=$("#cUrl").value.trim();if(!url)return to
 function showCreator(r){$("#cRes").classList.remove("hide");cItems=r.items||[];cSel=new Set();cName=r.creator||"";$("#cName").textContent=(r.platform?r.platform+" · ":"")+(r.creator||"");$("#cCount").textContent=cItems.length+" items";drawGrid()}
 function view(){let v=cItems.map((x,i)=>({...x,_i:i}));const f=$("#cFilter").value.toLowerCase();if(f)v=v.filter(x=>(x.title||"").toLowerCase().includes(f));const s=$("#cSort").value;
  if(s=="views")v.sort((a,b)=>(b.views||0)-(a.views||0));if(s=="date")v.sort((a,b)=>String(b.date||"").localeCompare(String(a.date||"")));if(s=="dur")v.sort((a,b)=>(b.duration||0)-(a.duration||0));return v}
-function drawGrid(){const v=view();$("#cGrid").innerHTML=v.length?v.map(x=>`<div class="tile ${cSel.has(x._i)?"sel":""}" data-i="${x._i}"><img loading="lazy" referrerpolicy="no-referrer" src="${esc(x.thumbnail||"icon.svg")}" onerror="this.src='icon.svg'"><span class="ck">${cSel.has(x._i)?"✓":""}</span><span class="badge">${x.type=="photo"?"📷":x.type=="short"||x.type=="reel"?"⚡":"▶"} ${fmtDur(x.duration)}</span><div class="t">${esc(x.title)}${x.views?`<br><span class="mut">${(+x.views).toLocaleString()} views</span>`:""}</div></div>`).join(""):`<p class="mut">Kuch nahi mila. Private/stories ke liye Settings me cookies.txt daalo.</p>`;
+function drawGrid(){const v=view();$("#cGrid").innerHTML=v.length?v.map(x=>`<div class="tile ${cSel.has(x._i)?"sel":""}" data-i="${x._i}"><img loading="lazy" referrerpolicy="no-referrer" src="${esc(x.thumbnail||"icon.svg")}" onerror="this.src='icon.svg'"><span class="ck">${cSel.has(x._i)?"✓":""}</span>${x.type!="photo"?`<span class="pb" data-p="${x._i}">▶</span>`:""}${x.trim_start||x.trim_end?`<span class="tr">✂️ ${x.trim_start||"0:00"}–${x.trim_end||"end"}</span>`:""}<span class="badge">${x.type=="photo"?"📷":x.type=="short"||x.type=="reel"?"⚡":"▶"} ${fmtDur(x.duration)}</span><div class="t">${esc(x.title)}${x.views?`<br><span class="mut">${(+x.views).toLocaleString()} views</span>`:""}</div></div>`).join(""):`<p class="mut">Kuch nahi mila. Private/stories ke liye Settings me cookies.txt daalo.</p>`;
+ $$("#cGrid .pb").forEach(el=>el.onclick=e=>{e.stopPropagation();const it=cItems[+el.dataset.p];openTrim(it.url,it.title,it,()=>{cSel.add(+el.dataset.p);drawGrid()})});
  $$("#cGrid .tile").forEach(el=>el.onclick=()=>{const i=+el.dataset.i;cSel.has(i)?cSel.delete(i):cSel.add(i);drawGrid()});$("#cGo").textContent=`⬇️ Download (${cSel.size})`}
 $("#cFilter").oninput=drawGrid;$("#cSort").onchange=drawGrid;
 $("#cAll").onclick=()=>{view().forEach(x=>cSel.add(x._i));drawGrid()};$("#cNone").onclick=()=>{cSel.clear();drawGrid()};
@@ -396,6 +410,26 @@ function bindPrev(i){const p=i.preview;if(!p)return;
  const fill=(k)=>{opt[k]=hms(pvTime());const el=document.querySelector(`[data-tr="${k}"]`);if(el)el.value=opt[k];pvLabel();toast((k=="trim_start"?"Start: ":"End: ")+opt[k])};
  $("#pvS").onclick=()=>fill("trim_start");$("#pvE").onclick=()=>fill("trim_end");
  $("#pvC").onclick=()=>{opt.trim_start="";opt.trim_end="";$$("[data-tr]").forEach(e=>e.value="");pvLabel()};pvLabel()}
+
+/* PLAY + TRIM POPUP (Creator Hub, Batch) */
+let tmYT=null;
+async function openTrim(url,title,store,onDone){const d=document.createElement("div");d.className="tm";
+ d.innerHTML=`<div class="in"><b style="display:block;margin-bottom:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(title||url)}</b><div id="tmP"><p class="mut">⏳ Video load ho raha hai…</p></div>
+ <div class="tb"><button class="btn sec sm" id="tmS">⏱ Yahan se Start</button><button class="btn sec sm" id="tmE">⏱ Yahan tak End</button></div>
+ <div class="tb"><button class="btn sec sm" id="tmC">✖ Trim hatao</button><button class="btn sm" id="tmOk">✅ Done</button></div><div class="mut" id="tmT" style="margin-top:8px"></div></div>`;
+ document.body.appendChild(d);tmYT=null;
+ const lab=()=>$("#tmT").textContent=store.trim_start||store.trim_end?`✂️ Sirf ${store.trim_start||"0:00"} se ${store.trim_end||"end"} tak download hoga`:"Poori video download hogi. Trim chahiye to video chala ke Start/End dabao.";lab();
+ const now=()=>{try{if(tmYT&&tmYT.getCurrentTime)return tmYT.getCurrentTime();const v=d.querySelector("video");return v?v.currentTime:0}catch{return 0}};
+ const close=()=>{d.querySelectorAll("video").forEach(v=>v.pause());try{tmYT&&tmYT.destroy()}catch{}tmYT=null;d.remove();onDone&&onDone()};
+ d.querySelector("#tmS").onclick=()=>{store.trim_start=hms(now());lab();toast("Start: "+store.trim_start)};
+ d.querySelector("#tmE").onclick=()=>{store.trim_end=hms(now());lab();toast("End: "+store.trim_end)};
+ d.querySelector("#tmC").onclick=()=>{store.trim_start="";store.trim_end="";lab()};
+ d.querySelector("#tmOk").onclick=close;d.onclick=e=>{if(e.target==d)close()};
+ try{const i=await api("/api/info",{method:"POST",body:JSON.stringify({url})});const p=i.preview,box=d.querySelector("#tmP");if(!box)return;
+  if(!p){box.innerHTML=`<p class="mut">Is link ka preview nahi chal paya. Trim time haath se daal sakte ho Single tab me.</p>`;return}
+  if(p.kind=="youtube"){box.innerHTML=`<div id="tmYt"></div>`;loadYT(()=>{tmYT=new YT.Player("tmYt",{videoId:p.id,playerVars:{playsinline:1,rel:0}})})}
+  else box.innerHTML=`<video src="${esc(p.src)}" controls playsinline autoplay preload="metadata" poster="${esc(i.thumbnail||"")}"></video>`}
+ catch(e){const box=d.querySelector("#tmP");box&&(box.innerHTML=`<p class="st error">❌ ${esc(e.message)}</p>`)}}
 </script>
 </body>
 </html>
