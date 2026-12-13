@@ -124,7 +124,7 @@ def with_trim(r, t):
 
 class CreatorReq(BaseModel):
     url: str
-    tab: str = "videos"          # videos | shorts | streams | playlists | photos | stories | highlights | all
+    tab: str = "all"             # videos | shorts | streams | playlists | photos | stories | highlights | all
     limit: int = 200
     only_new: bool = False
 
@@ -231,7 +231,7 @@ def entry_card(e, parent_url=""):
     thumb = e.get("thumbnail")
     if not thumb and e.get("thumbnails"):
         thumb = e["thumbnails"][-1].get("url")
-    if not thumb and "youtu" in (url + parent_url) and e.get("id"):
+    if "youtu" in (url + parent_url) and e.get("id") and len(str(e["id"])) == 11:
         thumb = f"https://i.ytimg.com/vi/{e['id']}/mqdefault.jpg"
     kind = "short" if "/shorts/" in url else ("reel" if "/reel" in url else "video")
     return {"id": e.get("id"), "title": e.get("title") or e.get("id"), "url": url, "thumbnail": thumb,
@@ -271,18 +271,36 @@ def creator(r: CreatorReq):
     plat = platform_of(url)
     tab = r.tab
     if plat == "YouTube":
-        if tab in ("videos", "shorts", "streams", "playlists") and not re.search(r"/(videos|shorts|streams|playlists)$", url):
-            url = f"{url}/{tab}"
-        try:
-            with yt_dlp.YoutubeDL({**base_opts(), "extract_flat": "in_playlist", "noplaylist": False,
-                                   "playlistend": r.limit}) as y:
-                i = y.extract_info(url, download=False)
-        except Exception as e:
-            raise HTTPException(400, clean_err(e))
-        items = [entry_card(e, url) for e in (i.get("entries") or []) if e]
-        if tab == "shorts":
-            for it in items: it["type"] = "short"
-        name = i.get("channel") or i.get("uploader") or i.get("title")
+        if "watch?" not in url and "list=" not in url:
+            url = url.split("?")[0].split("#")[0].rstrip("/")
+        lim = r.limit if r.limit and r.limit > 0 else None
+        base = re.sub(r"/(videos|shorts|streams|playlists|featured)$", "", url)
+        is_channel = bool(re.search(r"youtube\.com/(@|c/|channel/|user/)", base))
+        if tab == "all" and is_channel and not re.search(r"/(videos|shorts|streams|playlists)$", url):
+            subs = ["videos", "shorts"]
+        elif tab in ("videos", "shorts", "streams", "playlists") and is_channel and not re.search(r"/(videos|shorts|streams|playlists)$", url):
+            subs = [tab]
+        else:
+            subs = [None]
+        items, name, errs, seen = [], None, [], set()
+        for sub in subs:
+            u = f"{base}/{sub}" if sub else url
+            try:
+                with yt_dlp.YoutubeDL({**base_opts(), "extract_flat": "in_playlist", "noplaylist": False,
+                                       "playlistend": lim}) as y:
+                    i = y.extract_info(u, download=False)
+            except Exception as e:
+                errs.append(clean_err(e)); continue
+            name = name or i.get("channel") or i.get("uploader") or i.get("title")
+            for e in (i.get("entries") or []):
+                if not e: continue
+                c = entry_card(e, u)
+                if sub == "shorts" or "/shorts/" in (c.get("url") or ""): c["type"] = "short"
+                k = c.get("id") or c.get("url")
+                if k in seen: continue
+                seen.add(k); items.append(c)
+        if not items and errs:
+            raise HTTPException(400, errs[0])
     else:
         target = url
         if plat == "Instagram":
@@ -293,12 +311,12 @@ def creator(r: CreatorReq):
             name = handle
         else:
             name = url.split("/")[-1]
-        items = gallery_list(target, r.limit)
+        items = gallery_list(target, r.limit or 1000)
         if not items:
             # fall back to yt-dlp flat playlist (Facebook / TikTok / X profiles)
             try:
                 with yt_dlp.YoutubeDL({**base_opts(), "extract_flat": "in_playlist", "noplaylist": False,
-                                       "playlistend": r.limit}) as y:
+                                       "playlistend": r.limit or None}) as y:
                     i = y.extract_info(url, download=False)
                 items = [entry_card(e, url) for e in (i.get("entries") or []) if e]
                 name = i.get("uploader") or i.get("title") or name
@@ -465,6 +483,8 @@ def clean_err(e):
     s = re.sub(r"\x1b\[[0-9;]*m", "", str(e)).replace("ERROR: ", "")
     if "unable to obtain file audio codec" in s:
         return "Is video me audio track hi nahi hai."
+    if "[youtube]" in s and ("player response" in s or "No player URL" in s or "Sign in to confirm" in s or "not a bot" in s):
+        return "YouTube ne is online server ko download se block kiya hai (cloud IP). Fix: Settings me apni YouTube cookies.txt daalo, ya OmniDL ko apne phone (Termux) / PC pe chalao — wahan YouTube chalta hai."
     if "Sign in to confirm" in s or "not a bot" in s:
         s += " | Tip: Settings me apni cookies.txt upload karo, ya app ko apne ghar ke PC pe chalao."
     return s[:400]
