@@ -8,8 +8,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import List, Optional
 
-from fastapi import FastAPI, HTTPException, UploadFile, File
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi import FastAPI, HTTPException, UploadFile, File, Request
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 import yt_dlp
@@ -159,10 +159,61 @@ def info(r: InfoReq):
         if not cur or size > cur:
             q[h] = size
     qualities = [{"height": h, "label": f"{h}p", "size": int(s)} for h, s in sorted(q.items(), reverse=True)]
-    return {"type": "video", "platform": platform_of(url), "id": i.get("id"), "title": i.get("title"),
+    preview = make_preview(i, fmts)
+    return {"preview": preview, "type": "video", "platform": platform_of(url), "id": i.get("id"), "title": i.get("title"),
             "uploader": i.get("uploader") or i.get("channel"), "thumbnail": i.get("thumbnail"),
             "duration": dur, "qualities": qualities, "audio_size": int(best_audio),
             "has_subs": bool(i.get("subtitles") or i.get("automatic_captions")), "url": i.get("webpage_url") or url}
+
+PREVIEWS = {}
+
+def make_preview(i, fmts):
+    """Preview player source: YouTube -> official embed; others -> progressive file proxied by this server."""
+    if (i.get("extractor_key") or "").lower().startswith("youtube") and i.get("id"):
+        return {"kind": "youtube", "id": i["id"]}
+    prog = [f for f in fmts if f.get("url") and f.get("vcodec") not in (None, "none") and f.get("acodec") not in (None, "none")
+            and (f.get("protocol") or "http").startswith("http") and "m3u8" not in (f.get("protocol") or "")]
+    if not prog and i.get("url") and (i.get("protocol") or "http").startswith("http"):
+        prog = [i]
+    if not prog:
+        return None
+    prog.sort(key=lambda f: (f.get("ext") == "mp4", min(f.get("height") or 0, 720), -(f.get("height") or 0) if (f.get("height") or 0) > 720 else 0))
+    f = prog[-1]
+    tok = uuid.uuid4().hex[:16]
+    PREVIEWS[tok] = {"url": f["url"], "headers": f.get("http_headers") or i.get("http_headers") or {}, "at": time.time()}
+    for k in [k for k, v in PREVIEWS.items() if time.time() - v["at"] > 3 * 3600]:
+        PREVIEWS.pop(k, None)
+    return {"kind": "video", "src": f"/api/preview/{tok}"}
+
+@app.get("/api/preview/{tok}")
+def preview_stream(tok: str, request: Request):
+    import urllib.request
+    p = PREVIEWS.get(tok)
+    if not p:
+        raise HTTPException(404, "Preview expire ho gaya, dobara Fetch karo")
+    h = dict(p["headers"])
+    if request.headers.get("range"):
+        h["Range"] = request.headers["range"]
+    try:
+        up = urllib.request.urlopen(urllib.request.Request(p["url"], headers=h), timeout=30)
+    except Exception as e:
+        code = getattr(e, "code", 502)
+        if code != 206:
+            raise HTTPException(502, "Preview load nahi hua")
+        up = e
+    out = {k: up.headers[k] for k in ("Content-Type", "Content-Length", "Content-Range", "Accept-Ranges") if up.headers.get(k)}
+    out.setdefault("Accept-Ranges", "bytes")
+    def gen():
+        try:
+            while True:
+                b = up.read(65536)
+                if not b:
+                    break
+                yield b
+        finally:
+            up.close()
+    return StreamingResponse(gen(), status_code=getattr(up, "status", 200) or 200, headers=out,
+                             media_type=up.headers.get("Content-Type") or "video/mp4")
 
 def entry_card(e, parent_url=""):
     url = e.get("url") or e.get("webpage_url") or ""
@@ -472,6 +523,19 @@ def get_file(jid: str):
     if not path or not Path(path).exists():
         raise HTTPException(404, "File nahi mili (shayad server ne purani files saaf kar di)")
     return FileResponse(path, filename=Path(path).name, media_type="application/octet-stream")
+
+@app.get("/api/play/{jid}")
+def play_file(jid: str):
+    import mimetypes
+    j = jobs.get(jid)
+    path = j and j.get("file")
+    if not path:
+        h = next((x for x in history if x["id"] == jid), None)
+        path = h and h.get("file")
+    if not path or not Path(path).exists():
+        raise HTTPException(404, "File nahi mili")
+    mt = mimetypes.guess_type(path)[0] or "video/mp4"
+    return FileResponse(path, media_type=mt, content_disposition_type="inline", filename=Path(path).name)
 
 @app.get("/api/zip")
 def zip_all(ids: str):
