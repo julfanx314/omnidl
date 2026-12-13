@@ -64,6 +64,16 @@ textarea{min-height:140px;font-family:inherit}
 .hole .pct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700;color:#eafff3;text-shadow:0 2px 8px #0008}
 .hole-hint{margin-top:22px;text-align:center;opacity:.8;font-size:15px}
 .hole-st{margin-top:8px;text-align:center;font-size:14px;min-height:20px;max-width:320px;word-break:break-word}
+
+.pl-bg{position:fixed;inset:0;background:#000d;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px}
+.pl-bg video,.pl-bg img,.pl-bg audio{max-width:100%;max-height:78vh;border-radius:12px;background:#000}
+.pl-bar{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;justify-content:center}
+.hole-play{margin-top:14px;width:100%;max-width:420px}
+.hole-play video{width:100%;border-radius:12px;background:#000;max-height:60vh}
+
+.pv{margin-bottom:12px}.pv video,.pv iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#000;display:block}
+.pv .tb{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center}
+.pv .tb .btn{flex:1;min-width:120px}
 </style>
 </head>
 <body>
@@ -98,6 +108,7 @@ textarea{min-height:140px;font-family:inherit}
     </button>
     <div class="hole-hint">Link copy karo, phir tap · hold = bina sound</div>
     <div class="hole-st mut" id="holeSt"></div>
+    <div class="hole-play hide" id="holePlay"></div>
     <div class="row hide" id="holeManual" style="width:100%;margin-top:10px"><input id="holeUrl" class="grow" placeholder="Link yahan paste karo"><button class="btn" id="holeGo">⬇️</button></div>
   </div>
 </section>
@@ -270,8 +281,8 @@ async function fetchInfo(){const url=$("#sUrl").value.trim();if(!url)return toas
  try{cur=await api("/api/info",{method:"POST",body:JSON.stringify({url})});if(cur.qualities&&cur.qualities.length&&!cur.qualities.some(q=>String(q.height)==String(opt.quality)))opt.quality=String(cur.qualities.find(q=>q.height<=1080)?.height||cur.qualities[0].height);renderInfo(cur)}
  catch(e){box.innerHTML=`<p class="st error">❌ ${esc(e.message)}</p>`}finally{b.disabled=false;b.textContent=t("fetch")}}
 function renderInfo(i){const box=$("#sInfo");
- if(i.type=="video"){box.innerHTML=`<div class="prev"><img src="${esc(i.thumbnail)}" referrerpolicy="no-referrer"><div><h3>${esc(i.title)}</h3><div class="mut">${esc(i.uploader||"")} · ${fmtDur(i.duration)} · <span class="chip">${i.platform}</span></div></div></div><div id="sOpts">${optsHTML("s",i.qualities)}</div><button class="btn" style="width:100%;margin-top:14px" id="sGo">⬇️ ${t("dl")}</button>`;
-  bindOpts(box,()=>renderInfo(i));$("#sGo").onclick=()=>startDl([{url:i.url,title:i.title}],true)}
+ if(i.type=="video"){box.innerHTML=`${prevHTML(i)}<div class="prev"><img src="${esc(i.thumbnail)}" referrerpolicy="no-referrer"><div><h3>${esc(i.title)}</h3><div class="mut">${esc(i.uploader||"")} · ${fmtDur(i.duration)} · <span class="chip">${i.platform}</span></div></div></div><div id="sOpts">${optsHTML("s",i.qualities)}</div><button class="btn" style="width:100%;margin-top:14px" id="sGo">⬇️ ${t("dl")}</button>`;
+  bindOpts(box,()=>renderInfo(i));bindPrev(i);$("#sGo").onclick=()=>startDl([{url:i.url,title:i.title}],true)}
  else{const items=i.items||[];box.innerHTML=`<h3>${esc(i.title||"")} <span class="mut">${items.length} items</span></h3><p class="mut">Ye playlist / multi-post hai — Creator Hub jaisa select karo:</p>`;go("creator");$("#cUrl").value=$("#sUrl").value;showCreator({creator:i.title,items,platform:i.platform})}}
 async function startDl(list,single){
  try{const body={...opt};let r;
@@ -312,7 +323,7 @@ async function poll(){clearTimeout(polling);try{const js=await api("/api/jobs");
 function drawQueue(js){$("#qList").innerHTML=js.length?js.map(j=>`<div class="job"><div style="flex:1;min-width:0"><div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span class="chip">${j.platform}</span> ${esc(j.title)}</div>
  <div class="mut"><span class="st ${j.status}">${j.status.toUpperCase()}</span> ${j.status=="downloading"?`${j.progress}% · ${esc(j.speed)} · ETA ${esc(j.eta)}`:""} ${j.size?fmtSize(j.size):""} ${j.error?`<span class="st error">${esc(j.error)}</span>`:""}</div>
  <div class="bar"><i style="width:${j.status=="done"?100:j.progress}%"></i></div></div><div class="row">
- ${j.status=="done"?`<button class="btn g sm" onclick="saveFile('${j.id}')">💾</button>`:""}
+ ${j.status=="done"?`<button class="btn sec sm" onclick="playFile('${j.id}','${esc(j.filename||"")}')">▶️</button><button class="btn g sm" onclick="saveFile('${j.id}')">💾</button>`:""}
  ${j.status=="downloading"?`<button class="btn sec sm" onclick="act('${j.id}','pause')">⏸</button>`:""}${j.status=="paused"?`<button class="btn sec sm" onclick="act('${j.id}','resume')">▶</button>`:""}
  ${["error","cancelled"].includes(j.status)?`<button class="btn sec sm" onclick="act('${j.id}','retry')">🔁</button>`:""}
  ${["queued","downloading","paused","processing"].includes(j.status)?`<button class="btn sec sm" onclick="act('${j.id}','cancel')">✖</button>`:`<button class="btn sec sm" onclick="act('${j.id}','remove')">🗑</button>`}</div></div>`).join(""):`<p class="mut">${t("empty")}</p>`}
@@ -321,7 +332,7 @@ $("#qClear").onclick=async()=>{await api("/api/jobs/clear",{method:"POST"});poll
 $("#qZip").onclick=()=>{const ids=lastJobs.filter(j=>j.status=="done").map(j=>j.id);if(!ids.length)return toast("Koi done file nahi");location.href="/api/zip?ids="+ids.join(",")};
 
 /* HISTORY */
-async function loadHist(){const h=await api("/api/history");$("#hList").innerHTML=h.length?h.map(x=>`<div class="job"><div style="flex:1;min-width:0"><div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span class="chip">${x.platform}</span> ${esc(x.title)}</div><div class="mut">${new Date(x.at*1000).toLocaleString()} · ${fmtSize(x.size)}</div></div><button class="btn sec sm" onclick="saveFile('${x.id}')">💾</button><button class="btn sec sm" onclick="navigator.clipboard.writeText('${esc(x.url)}');toast('Link copied')">🔗</button></div>`).join(""):`<p class="mut">${t("empty")}</p>`}
+async function loadHist(){const h=await api("/api/history");$("#hList").innerHTML=h.length?h.map(x=>`<div class="job"><div style="flex:1;min-width:0"><div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span class="chip">${x.platform}</span> ${esc(x.title)}</div><div class="mut">${new Date(x.at*1000).toLocaleString()} · ${fmtSize(x.size)}</div></div><button class="btn sec sm" onclick="playFile('${x.id}','${esc((x.file||"").split("/").pop())}')">▶️</button><button class="btn sec sm" onclick="saveFile('${x.id}')">💾</button><button class="btn sec sm" onclick="navigator.clipboard.writeText('${esc(x.url)}');toast('Link copied')">🔗</button></div>`).join(""):`<p class="mut">${t("empty")}</p>`}
 $("#hClear").onclick=async()=>{await api("/api/history",{method:"DELETE"});loadHist()};
 
 /* SETTINGS */
@@ -347,11 +358,11 @@ applyLang();renderOpts();poll();
  const st=m=>$("#holeSt").textContent=m;
  const prog=p=>{const g=$("#holeProg");g.setAttribute("opacity",p>0?1:0);g.setAttribute("stroke-dasharray",`${6.79*p} 679`);$("#holePct").textContent=p>0&&p<100?Math.round(p)+"%":""};
  async function go1(url,mute){url=(url||"").trim();if(!/^https?:\/\//.test(url)){$("#holeManual").classList.remove("hide");return st("Clipboard me link nahi mila. Neeche paste karo.")}
-  if(job)return toast("Ek download chal raha hai");h.classList.add("busy");prog(1);st(mute?"🔇 Bina sound, best quality…":"⬇️ Best quality me download…");
+  if(job)return toast("Ek download chal raha hai");$("#holePlay").classList.add("hide");$("#holePlay").innerHTML="";h.classList.add("busy");prog(1);st(mute?"🔇 Bina sound, best quality…":"⬇️ Best quality me download…");
   try{const j=await api("/api/download",{method:"POST",body:JSON.stringify({url,mode:mute?"video_only":"video",quality:"best",container:"mp4"})});job=j.id;autoSave.add(j.id);watch()}catch(e){h.classList.remove("busy");prog(0);st("❌ "+e.message)}}
  async function watch(){try{const js=await api("/api/jobs");const j=js.find(x=>x.id==job);if(!j){job=null;return}
   prog(j.status=="done"?100:(j.progress||1));if(j.title)st((j.status=="done"?"✅ Saved: ":"⬇️ ")+j.title);
-  if(j.status=="done"){h.classList.remove("busy");if(!saved.has(j.id))saveFile(j.id);job=null;setTimeout(()=>prog(0),2500);return}
+  if(j.status=="done"){h.classList.remove("busy");if(!saved.has(j.id))saveFile(j.id);showHolePlayer(j);job=null;setTimeout(()=>prog(0),2500);return}
   if(j.status=="error"||j.status=="cancelled"){h.classList.remove("busy");prog(0);st("❌ "+(j.error||j.status));job=null;return}}catch{}setTimeout(watch,1200)}
  async function clip(mute){let v="";try{v=await navigator.clipboard.readText()}catch{}go1(v||$("#holeUrl").value,mute)}
  const down=e=>{e.preventDefault();held=false;h.classList.add("hold");tm=setTimeout(()=>{held=true;navigator.vibrate&&navigator.vibrate(40);clip(true)},600)};
@@ -359,6 +370,32 @@ applyLang();renderOpts();poll();
  h.addEventListener("pointerdown",down);h.addEventListener("pointerup",up);h.addEventListener("pointerleave",()=>{clearTimeout(tm);h.classList.remove("hold")});h.addEventListener("contextmenu",e=>e.preventDefault());
  $("#holeGo").onclick=()=>go1($("#holeUrl").value,false);
 })();
+
+/* IN-APP PLAYER */
+function mediaTag(id,name){const n=(name||"").toLowerCase(),src="/api/play/"+id;
+ if(/\.(jpe?g|png|webp|gif|heic)$/.test(n))return `<img src="${src}">`;
+ if(/\.(mp3|m4a|opus|wav|aac|ogg)$/.test(n))return `<audio src="${src}" controls autoplay></audio>`;
+ return `<video src="${src}" controls autoplay playsinline preload="metadata"></video>`}
+function playFile(id,name){const d=document.createElement("div");d.className="pl-bg";
+ d.innerHTML=mediaTag(id,name)+`<div class="pl-bar"><button class="btn g sm" id="plSave">💾 Save</button><button class="btn sec sm" id="plClose">✖ Band karo</button></div>`;
+ document.body.appendChild(d);d.querySelector("#plSave").onclick=()=>saveFile(id);
+ const close=()=>{d.querySelectorAll("video,audio").forEach(v=>v.pause());d.remove()};d.querySelector("#plClose").onclick=close;d.onclick=e=>{if(e.target==d)close()}}
+function showHolePlayer(j){const b=$("#holePlay");b.classList.remove("hide");b.innerHTML=mediaTag(j.id,j.filename||j.file)+`<div class="pl-bar"><button class="btn g sm" onclick="saveFile('${j.id}')">💾 Phir se save</button></div>`}
+
+/* PREVIEW + TRIM FROM PLAYER */
+let ytP=null,pvKey="";
+function prevHTML(i){const p=i.preview;if(!p)return"";
+ const pl=p.kind=="youtube"?`<div id="ytPv"></div>`:`<video id="pvV" src="${esc(p.src)}" controls playsinline preload="metadata" poster="${esc(i.thumbnail||"")}"></video>`;
+ return `<div class="pv">${pl}<div class="tb"><button class="btn sec sm" id="pvS">⏱ Yahan se Start</button><button class="btn sec sm" id="pvE">⏱ Yahan tak End</button><button class="btn sec sm" id="pvC">✖ Trim hatao</button></div><div class="mut" id="pvT" style="margin-top:6px">Video chalao, jahan se chahiye wahan Start dabao, jahan tak chahiye wahan End.</div></div>`}
+function pvTime(){try{if(ytP&&ytP.getCurrentTime)return ytP.getCurrentTime();const v=$("#pvV");return v?v.currentTime:0}catch{return 0}}
+function hms(x){x=Math.max(0,Math.floor(x));const h=Math.floor(x/3600),m=Math.floor(x%3600/60),s=x%60;return (h?h+":"+String(m).padStart(2,"0"):m)+":"+String(s).padStart(2,"0")}
+function pvLabel(){$("#pvT")&&($("#pvT").textContent=opt.trim_start||opt.trim_end?`✂️ Sirf ${opt.trim_start||"0:00"} se ${opt.trim_end||"end"} tak download hoga`:"Video chalao, jahan se chahiye wahan Start dabao, jahan tak chahiye wahan End.")}
+function loadYT(cb){if(window.YT&&YT.Player)return cb();window.onYouTubeIframeAPIReady=cb;if(!document.getElementById("ytApi")){const sc=document.createElement("script");sc.id="ytApi";sc.src="https://www.youtube.com/iframe_api";document.head.appendChild(sc)}}
+function bindPrev(i){const p=i.preview;if(!p)return;
+ if(p.kind=="youtube"){const t0=ytP&&pvKey==p.id&&ytP.getCurrentTime?ytP.getCurrentTime():0;pvKey=p.id;loadYT(()=>{ytP=new YT.Player("ytPv",{videoId:p.id,playerVars:{playsinline:1,rel:0,start:Math.floor(t0)}})})}else{ytP=null}
+ const fill=(k)=>{opt[k]=hms(pvTime());const el=document.querySelector(`[data-tr="${k}"]`);if(el)el.value=opt[k];pvLabel();toast((k=="trim_start"?"Start: ":"End: ")+opt[k])};
+ $("#pvS").onclick=()=>fill("trim_start");$("#pvE").onclick=()=>fill("trim_end");
+ $("#pvC").onclick=()=>{opt.trim_start="";opt.trim_end="";$$("[data-tr]").forEach(e=>e.value="");pvLabel()};pvLabel()}
 </script>
 </body>
 </html>
