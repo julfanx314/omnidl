@@ -63,7 +63,8 @@ def platform_of(url: str) -> str:
 
 def base_opts():
     o = {"quiet": True, "no_warnings": True, "noplaylist": True, "retries": int(settings["retries"]),
-         "fragment_retries": int(settings["retries"]), "socket_timeout": 30}
+         "fragment_retries": int(settings["retries"]), "socket_timeout": 30,
+         "js_runtimes": {"node": {}, "deno": {}}}
     if COOKIES_F.exists():
         o["cookiefile"] = str(COOKIES_F)
     if settings.get("rate_limit"):
@@ -518,6 +519,23 @@ def creator_download(r: CreatorDl):
         t = {"trim_start": it.get("trim_start"), "trim_end": it.get("trim_end")} if (it.get("trim_start") or it.get("trim_end")) else None
         out.append(public(new_job(it["url"], with_trim(r, t), it.get("title"), r.creator, direct=direct)))
     return {"count": len(out), "jobs": out}
+
+@app.get("/api/diag")
+def diag(v: str = "b62QGoLe4gg"):
+    import io, contextlib
+    buf = io.StringIO()
+    class L:
+        def debug(self, m): buf.write(m + "\n")
+        info = warning = error = debug
+    try:
+        with yt_dlp.YoutubeDL({**base_opts(), "verbose": True, "quiet": False, "simulate": True, "logger": L()}) as y:
+            i = y.extract_info(f"https://www.youtube.com/watch?v={v}", download=False)
+        ok = bool(i.get("formats"))
+    except Exception as e:
+        buf.write("EXC " + str(e)); ok = False
+    pot = Path("/tmp/pot.log").read_text()[-1500:] if Path("/tmp/pot.log").exists() else ""
+    lines = [l for l in buf.getvalue().splitlines() if "Proxy map" not in l]
+    return {"ok": ok, "log": "\n".join(lines)[-6000:], "pot": pot}
 
 @app.get("/api/jobs")
 def list_jobs():

@@ -1,5 +1,6 @@
 fastapi>=0.110
 uvicorn>=0.29
 python-multipart>=0.0.9
-yt-dlp>=2026.12.12
+yt-dlp[default]>=2026.12.12
+bgutil-ytdlp-pot-provider
 gallery-dl>=1.27
