@@ -113,6 +113,14 @@ class DlReq(DlOpts):
 
 class BatchReq(DlOpts):
     urls: List[str]
+    trims: Optional[dict] = None   # url -> {"trim_start": "0:10", "trim_end": "1:20"}
+
+def with_trim(r, t):
+    d = {k: getattr(r, k) for k in DlOpts.model_fields}
+    if t:
+        d["trim_start"] = t.get("trim_start") or None
+        d["trim_end"] = t.get("trim_end") or None
+    return DlOpts(**d)
 
 class CreatorReq(BaseModel):
     url: str
@@ -475,7 +483,7 @@ def batch(r: BatchReq):
     for u in urls:
         if u in seen: continue
         seen.add(u)
-        out.append(public(new_job(u, r)))
+        out.append(public(new_job(u, with_trim(r, (r.trims or {}).get(u)))))
     return {"count": len(out), "jobs": out}
 
 class CreatorDl(DlOpts):
@@ -487,7 +495,8 @@ def creator_download(r: CreatorDl):
     out = []
     for it in r.items:
         direct = bool(it.get("direct")) or it.get("type") == "photo"
-        out.append(public(new_job(it["url"], r, it.get("title"), r.creator, direct=direct)))
+        t = {"trim_start": it.get("trim_start"), "trim_end": it.get("trim_end")} if (it.get("trim_start") or it.get("trim_end")) else None
+        out.append(public(new_job(it["url"], with_trim(r, t), it.get("title"), r.creator, direct=direct)))
     return {"count": len(out), "jobs": out}
 
 @app.get("/api/jobs")
