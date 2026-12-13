@@ -38,7 +38,7 @@ textarea{min-height:140px;font-family:inherit}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .tile{position:relative;background:var(--card2);border-radius:12px;overflow:hidden;cursor:pointer;border:2px solid transparent}
 .tile.sel{border-color:var(--acc)}.tile img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;background:#000}
-.tile .t{font-size:12px;padding:6px 8px;height:40px;overflow:hidden}.tile .ck{position:absolute;top:6px;left:6px;width:24px;height:24px;border-radius:50%;background:#0008;border:2px solid #fff;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px}
+.tile .t{font-size:12px;padding:6px 8px;min-height:52px;line-height:1.35}.tile .ck{position:absolute;top:6px;left:6px;width:24px;height:24px;border-radius:50%;background:#0008;border:2px solid #fff;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px}
 .tile.sel .ck{background:var(--acc)}.tile .badge{position:absolute;top:6px;right:6px;background:#000a;color:#fff;font-size:11px;padding:2px 6px;border-radius:6px}
 .job{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--bd)}.job:last-child{border:0}
 .bar{height:6px;background:var(--card2);border-radius:9px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .4s}
@@ -51,6 +51,19 @@ textarea{min-height:140px;font-family:inherit}
 .tog input{width:auto}
 .fab{position:fixed;right:16px;bottom:16px;background:var(--acc);color:#fff;border-radius:999px;padding:12px 18px;font-weight:700;box-shadow:0 6px 20px #0006;cursor:pointer;z-index:6}
 @media(max-width:560px){.prev{flex-direction:column}.prev img{width:100%;max-width:100%}}
+
+.hole-wrap{display:flex;flex-direction:column;align-items:center;padding:24px 8px 10px}
+.hole-title{letter-spacing:.6em;font-weight:300;font-size:22px;margin:6px 0 26px;padding-left:.6em}
+.hole{position:relative;width:250px;height:250px;border:none;background:none;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.hole svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.hole .core{position:absolute;inset:48px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#5fd49a,#2f7a57 55%,#173d2c);box-shadow:0 0 40px #3fbf8044,inset 0 0 0 2px #5fd49a88;transition:transform .15s}
+.hole:active .core,.hole.hold .core{transform:scale(.94)}
+.hole.busy .r1{animation:spin 1.4s linear infinite}.hole.busy .r2{animation:spin 2.2s linear infinite reverse}
+.hole .r1,.hole .r2{transform-origin:125px 125px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hole .pct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700;color:#eafff3;text-shadow:0 2px 8px #0008}
+.hole-hint{margin-top:22px;text-align:center;opacity:.8;font-size:15px}
+.hole-st{margin-top:8px;text-align:center;font-size:14px;min-height:20px;max-width:320px;word-break:break-word}
 </style>
 </head>
 <body>
@@ -60,7 +73,8 @@ textarea{min-height:140px;font-family:inherit}
   <button class="ib" id="themeBtn">🌙</button>
 </header>
 <nav id="tabs">
-  <button data-t="single" class="on" data-i="tSingle">Single</button>
+  <button data-t="quick" class="on">⚡ Green Hole</button>
+  <button data-t="single" data-i="tSingle">Single</button>
   <button data-t="batch" data-i="tBatch">Batch</button>
   <button data-t="creator" data-i="tCreator">Creator Hub</button>
   <button data-t="queue" data-i="tQueue">Queue</button>
@@ -69,8 +83,27 @@ textarea{min-height:140px;font-family:inherit}
 </nav>
 <main>
 
+<!-- QUICK / GREEN HOLE -->
+<section id="quick">
+  <div class="card hole-wrap">
+    <div class="hole-title">GREEN HOLE</div>
+    <button class="hole" id="hole" aria-label="Download">
+      <svg viewBox="0 0 250 250">
+        <circle cx="125" cy="125" r="118" fill="none" stroke="#3fbf8055" stroke-width="3" stroke-dasharray="10 9"/>
+        <g class="r1"><path d="M30 95 A100 100 0 0 1 100 22" fill="none" stroke="#6ee0a6" stroke-width="7" stroke-linecap="round"/><path d="M220 155 A100 100 0 0 1 150 228" fill="none" stroke="#8ff0bd" stroke-width="7" stroke-linecap="round"/></g>
+        <g class="r2"><path d="M60 70 A84 84 0 0 1 140 42" fill="none" stroke="#6ee0a6" stroke-width="4" stroke-linecap="round"/><path d="M195 180 A84 84 0 0 1 110 208" fill="none" stroke="#6ee0a6" stroke-width="4" stroke-linecap="round"/></g>
+        <circle id="holeProg" cx="125" cy="125" r="108" fill="none" stroke="#b6ffd8" stroke-width="5" stroke-linecap="round" stroke-dasharray="0 679" opacity="0" transform="rotate(-90 125 125)"/>
+      </svg>
+      <div class="core"></div><div class="pct" id="holePct"></div>
+    </button>
+    <div class="hole-hint">Link copy karo, phir tap · hold = bina sound</div>
+    <div class="hole-st mut" id="holeSt"></div>
+    <div class="row hide" id="holeManual" style="width:100%;margin-top:10px"><input id="holeUrl" class="grow" placeholder="Link yahan paste karo"><button class="btn" id="holeGo">⬇️</button></div>
+  </div>
+</section>
+
 <!-- SINGLE -->
-<section id="single">
+<section id="single" class="hide">
   <div class="card">
     <div class="row">
       <input id="sUrl" class="grow" placeholder="YouTube / Instagram / Facebook / TikTok / X link paste karo">
@@ -308,6 +341,24 @@ const qp=new URLSearchParams(location.search);const shared=qp.get("url")||qp.get
 let dp;addEventListener("beforeinstallprompt",e=>{e.preventDefault();dp=e;$("#instBtn").classList.remove("hide")});$("#instBtn").onclick=()=>dp&&dp.prompt();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
 applyLang();renderOpts();poll();
+
+/* GREEN HOLE: tap = best quality video+audio, hold = video bina sound */
+(function(){const h=$("#hole");let tm=null,held=false,job=null;
+ const st=m=>$("#holeSt").textContent=m;
+ const prog=p=>{const g=$("#holeProg");g.setAttribute("opacity",p>0?1:0);g.setAttribute("stroke-dasharray",`${6.79*p} 679`);$("#holePct").textContent=p>0&&p<100?Math.round(p)+"%":""};
+ async function go1(url,mute){url=(url||"").trim();if(!/^https?:\/\//.test(url)){$("#holeManual").classList.remove("hide");return st("Clipboard me link nahi mila. Neeche paste karo.")}
+  if(job)return toast("Ek download chal raha hai");h.classList.add("busy");prog(1);st(mute?"🔇 Bina sound, best quality…":"⬇️ Best quality me download…");
+  try{const j=await api("/api/download",{method:"POST",body:JSON.stringify({url,mode:mute?"video_only":"video",quality:"best",container:"mp4"})});job=j.id;autoSave.add(j.id);watch()}catch(e){h.classList.remove("busy");prog(0);st("❌ "+e.message)}}
+ async function watch(){try{const js=await api("/api/jobs");const j=js.find(x=>x.id==job);if(!j){job=null;return}
+  prog(j.status=="done"?100:(j.progress||1));if(j.title)st((j.status=="done"?"✅ Saved: ":"⬇️ ")+j.title);
+  if(j.status=="done"){h.classList.remove("busy");if(!saved.has(j.id))saveFile(j.id);job=null;setTimeout(()=>prog(0),2500);return}
+  if(j.status=="error"||j.status=="cancelled"){h.classList.remove("busy");prog(0);st("❌ "+(j.error||j.status));job=null;return}}catch{}setTimeout(watch,1200)}
+ async function clip(mute){let v="";try{v=await navigator.clipboard.readText()}catch{}go1(v||$("#holeUrl").value,mute)}
+ const down=e=>{e.preventDefault();held=false;h.classList.add("hold");tm=setTimeout(()=>{held=true;navigator.vibrate&&navigator.vibrate(40);clip(true)},600)};
+ const up=e=>{e.preventDefault();h.classList.remove("hold");clearTimeout(tm);if(!held)clip(false)};
+ h.addEventListener("pointerdown",down);h.addEventListener("pointerup",up);h.addEventListener("pointerleave",()=>{clearTimeout(tm);h.classList.remove("hold")});h.addEventListener("contextmenu",e=>e.preventDefault());
+ $("#holeGo").onclick=()=>go1($("#holeUrl").value,false);
+})();
 </script>
 </body>
 </html>
